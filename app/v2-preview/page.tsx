@@ -83,18 +83,18 @@ export default async function V2PreviewPage() {
         .from("predictions")
         .select("id,gameweek_id,member_id,fixture_id,points_awarded,created_at,updated_at")
         .in("gameweek_id", gameweekIds)
-    : Promise.resolve({ data: [] as PredictionRow[] });
+    : Promise.resolve({ data: [] as PredictionRow[], error: null });
 
   const fixturesPromise = gameweekIds.length
     ? supabase.from("fixtures").select("*").in("gameweek_id", gameweekIds).order("kickoff_at")
-    : Promise.resolve({ data: [] as any[] });
+    : Promise.resolve({ data: [] as any[], error: null });
 
   const adjustmentsPromise = gameweekIds.length
     ? supabase
         .from("score_adjustments")
         .select("id,gameweek_id,member_id,points,reason,source,created_at,updated_at")
         .in("gameweek_id", gameweekIds)
-    : Promise.resolve({ data: [] as ScoreAdjustmentRow[] });
+    : Promise.resolve({ data: [] as ScoreAdjustmentRow[], error: null });
 
   const [fixturesResponse, predictionsResponse, adjustmentsResponse] = await Promise.all([
     fixturesPromise,
@@ -102,19 +102,22 @@ export default async function V2PreviewPage() {
     adjustmentsPromise,
   ]);
 
-  const baseFixtures = fixturesResponse.data ?? [];
+  if (fixturesResponse.error) throw fixturesResponse.error;
+  if (predictionsResponse.error) throw predictionsResponse.error;
+  if (adjustmentsResponse.error) throw adjustmentsResponse.error;
   const predictions = (predictionsResponse.data ?? []) as PredictionRow[];
-  const loadedFixtureIds = new Set(baseFixtures.map((fixture: { id: string }) => fixture.id));
-  const missingPredictionFixtureIds = Array.from(new Set(
-    predictions.map((prediction) => prediction.fixture_id).filter((id) => id && !loadedFixtureIds.has(id))
-  ));
-
-  const referencedFixturesResponse = missingPredictionFixtureIds.length
-    ? await supabase.from("fixtures").select("*").in("id", missingPredictionFixtureIds).order("kickoff_at")
-    : { data: [] as any[] };
-
   const fixtureMap = new Map<string, any>();
-  for (const fixture of [...baseFixtures, ...(referencedFixturesResponse.data ?? [])]) fixtureMap.set(fixture.id, fixture);
+  for (const fixture of fixturesResponse.data ?? []) fixtureMap.set(fixture.id, fixture);
+  const pickedFixtureIds = [...new Set(predictions.map((prediction) => prediction.fixture_id))];
+  const missingFixtureIds = pickedFixtureIds.filter((id) => !fixtureMap.has(id));
+  for (let offset = 0; offset < missingFixtureIds.length; offset += 200) {
+    const { data, error } = await supabase.from("fixtures").select("*").in("id", missingFixtureIds.slice(offset, offset + 200));
+    if (error) throw error;
+    for (const fixture of data ?? []) fixtureMap.set(fixture.id, fixture);
+  }
+  if (pickedFixtureIds.some((id) => !fixtureMap.has(id))) {
+    throw new Error("Selected fixture data is incomplete");
+  }
   const fixtures = Array.from(fixtureMap.values()).sort((a, b) => String(a.kickoff_at).localeCompare(String(b.kickoff_at)));
 
   return (
