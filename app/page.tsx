@@ -141,29 +141,38 @@ export default async function HomePage() {
     adjustmentsPromise,
   ]);
 
+  if (predictionResponse.error) throw predictionResponse.error;
+  if (adjustmentResponse.error) throw adjustmentResponse.error;
+  if (currentFixturesResponse.error) throw currentFixturesResponse.error;
+  if (selectedGameweekFixturesResponse.error) throw selectedGameweekFixturesResponse.error;
+  const allPredictions = (predictionResponse.data ?? []) as PredictionRow[];
+  const allAdjustments = (adjustmentResponse.data ?? []) as ScoreAdjustmentRow[];
+
   const fixtureMap = new Map<string, any>();
   for (const fixture of currentFixturesResponse.data ?? []) fixtureMap.set(fixture.id, fixture);
   for (const fixture of selectedGameweekFixturesResponse.data ?? []) fixtureMap.set(fixture.id, fixture);
+
+  // The season catalogue can be truncated by PostgREST's row limit.
+  // Fetch every selected fixture explicitly, including odds and shot data.
+  const pickedFixtureIds = [...new Set(allPredictions.map((prediction) => prediction.fixture_id))];
+  const missingFixtureIds = pickedFixtureIds.filter((id) => !fixtureMap.has(id));
+  for (let offset = 0; offset < missingFixtureIds.length; offset += 200) {
+    const { data, error } = await supabase
+      .from("fixtures")
+      .select("*")
+      .in("id", missingFixtureIds.slice(offset, offset + 200));
+    if (error) throw error;
+    for (const fixture of data ?? []) fixtureMap.set(fixture.id, fixture);
+  }
+  if (pickedFixtureIds.some((id) => !fixtureMap.has(id))) {
+    throw new Error("Selected fixture data is incomplete");
+  }
   const fixtures = Array.from(fixtureMap.values()).sort((a, b) =>
     String(a.kickoff_at).localeCompare(String(b.kickoff_at)) ||
     String(a.competition).localeCompare(String(b.competition)) ||
     String(a.home_team).localeCompare(String(b.home_team))
   );
-  const allPredictions = (predictionResponse.data ?? []) as PredictionRow[];
-  const allAdjustments = (adjustmentResponse.data ?? []) as ScoreAdjustmentRow[];
-
-  // The sweep only needs the fixtures members actually picked, not the
-  // full season's fixture catalogue (which can exceed the API row limit).
-  const pickedFixtureIds = [...new Set(allPredictions.map((prediction) => prediction.fixture_id))];
-  const sweepFixtures: any[] = [];
-  for (let offset = 0; offset < pickedFixtureIds.length; offset += 500) {
-    const { data, error } = await supabase
-      .from("fixtures")
-      .select("id,home_team,away_team,home_score,away_score,status")
-      .in("id", pickedFixtureIds.slice(offset, offset + 500));
-    if (error) throw error;
-    sweepFixtures.push(...(data ?? []));
-  }
+  const sweepFixtures = pickedFixtureIds.map((id) => fixtureMap.get(id));
 
   const predictions = allPredictions.filter((prediction) => currentGameweekIds.includes(prediction.gameweek_id));
   const adjustments = allAdjustments.filter((adjustment) => currentGameweekIds.includes(adjustment.gameweek_id));
