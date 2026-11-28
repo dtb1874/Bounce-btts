@@ -108,7 +108,7 @@ export default async function HomePage() {
         .order("kickoff_at")
         .order("competition")
         .order("home_team")
-    : Promise.resolve({ data: [] as any[] });
+    : Promise.resolve({ data: [] as any[], error: null });
 
   const selectedGameweekFixturesPromise = gameweek?.id
     ? supabase
@@ -118,21 +118,21 @@ export default async function HomePage() {
         .order("kickoff_at")
         .order("competition")
         .order("home_team")
-    : Promise.resolve({ data: [] as any[] });
+    : Promise.resolve({ data: [] as any[], error: null });
 
   const predictionsPromise = currentGameweekIds.length
     ? supabase
         .from("predictions")
         .select("id,gameweek_id,member_id,fixture_id,points_awarded,created_at,updated_at")
         .in("gameweek_id", currentGameweekIds)
-    : Promise.resolve({ data: [] as PredictionRow[] });
+    : Promise.resolve({ data: [] as PredictionRow[], error: null });
 
   const adjustmentsPromise = currentGameweekIds.length
     ? supabase
         .from("score_adjustments")
         .select("id,gameweek_id,member_id,points,reason,source,created_at,updated_at")
         .in("gameweek_id", currentGameweekIds)
-    : Promise.resolve({ data: [] as ScoreAdjustmentRow[] });
+    : Promise.resolve({ data: [] as ScoreAdjustmentRow[], error: null });
 
   const [currentFixturesResponse, selectedGameweekFixturesResponse, predictionResponse, adjustmentResponse] = await Promise.all([
     currentFixturesPromise,
