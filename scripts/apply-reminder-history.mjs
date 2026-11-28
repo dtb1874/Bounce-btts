@@ -121,4 +121,13 @@ if (!source.includes('{version:"1.13.7"')) {
 }
 source = source.replace('const RELEASE_VERSION = "1.13.6";', 'const RELEASE_VERSION = "1.13.7";');
 
+// v1.13.8: restore complete season statistics.
+const seasonStatsReleaseAnchor = '  const catchup=[\n';
+if (!source.includes('{version:"1.13.8"')) {
+  if (!source.includes(seasonStatsReleaseAnchor)) throw new Error("Could not place season statistics release entry");
+  source = source.replace(seasonStatsReleaseAnchor, `${seasonStatsReleaseAnchor}    {version:"1.13.8",date:"28 Nov 2026",summary:"Complete season statistics",changes:["Restored all selected fixture results to the Stat Centre and gameweek archive even when the fixture catalogue exceeds the database query limit","Included full selected-fixture odds and shot data and checked that every selection has a corresponding fixture","Preserved scoring rules and existing sweep tracker behaviour"]},\n`);
+}
+source = source.replace('const RELEASE_VERSION = "1.13.7";', 'const RELEASE_VERSION = "1.13.8";');
+source = source.replace('const RELEASE_DATE = "2 Oct 2026";', 'const RELEASE_DATE = "28 Nov 2026";');
+
 fs.writeFileSync(path, source);
