@@ -143,7 +143,7 @@ source = source.replace('const RELEASE_DATE = "28 Nov 2026";', 'const RELEASE_DA
 if (!source.includes('{version:"1.13.10"')) {
   const anchor = '  const catchup=[\n';
   if (!source.includes(anchor)) throw new Error("Could not place form total release entry");
-  source = source.replace(anchor, anchor + '    {version:"1.13.10",date:"9 Dec 2026",summary:"Form table total visibility",changes:["Moved form totals next to player names and ensured long gameweek tables scroll without clipping","Kept shared form images aligned with the table"]},\n');
+  source = source.replace(anchor, anchor + '    {version:"1.13.10",date:"9 Dec 2026",summary:"Form table visibility and completed rounds",changes:["Moved form totals next to player names and ensured long gameweek tables scroll without clipping","Excluded unplayed and unsettled gameweeks before selecting the form period","Kept shared form images aligned with the table"]},\n');
 }
 source = source.replace('const RELEASE_VERSION = "1.13.9";', 'const RELEASE_VERSION = "1.13.10";');
 
