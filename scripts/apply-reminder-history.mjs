@@ -130,4 +130,13 @@ if (!source.includes('{version:"1.13.8"')) {
 source = source.replace('const RELEASE_VERSION = "1.13.7";', 'const RELEASE_VERSION = "1.13.8";');
 source = source.replace('const RELEASE_DATE = "2 Oct 2026";', 'const RELEASE_DATE = "28 Nov 2026";');
 
+// v1.13.9: rank form by selected period.
+const formRankingReleaseAnchor = '  const catchup=[\n';
+if (!source.includes('{version:"1.13.9"')) {
+  if (!source.includes(formRankingReleaseAnchor)) throw new Error("Could not place form ranking release entry");
+  source = source.replace(formRankingReleaseAnchor, formRankingReleaseAnchor + '    {version:"1.13.9",date:"9 Dec 2026",summary:"Form table rankings",changes:["Ranked six, twelve and eighteen gameweek form tables by points earned in the selected period","Matched WhatsApp export ordering to the displayed table","Preserved season standings and scoring"]},\n');
+}
+source = source.replace('const RELEASE_VERSION = "1.13.8";', 'const RELEASE_VERSION = "1.13.9";');
+source = source.replace('const RELEASE_DATE = "28 Nov 2026";', 'const RELEASE_DATE = "9 Dec 2026";');
+
 fs.writeFileSync(path, source);
