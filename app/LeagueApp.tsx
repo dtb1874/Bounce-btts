@@ -477,7 +477,13 @@ function Dashboard({
 
   const selectedNumber=gameweek?.number??Math.max(0,...gameweeks.map(g=>g.number));
   const formGameweeks=[...gameweeks]
-    .filter(g=>g.number<=selectedNumber)
+    .filter(g=>{
+      if(g.number>selectedNumber)return false;
+      const picks=allPredictions.filter(p=>p.gameweek_id===g.id);
+      return picks.length>0
+        ? picks.every(p=>p.points_awarded!=null)
+        : g.status==="complete"&&allAdjustments.some(a=>a.gameweek_id===g.id);
+    })
     .sort((a,b)=>b.number-a.number)
     .slice(0,formRange)
     .sort((a,b)=>a.number-b.number);
@@ -506,7 +512,7 @@ function Dashboard({
     ctx.scale(scale,scale); ctx.fillStyle="#130f13"; ctx.fillRect(0,0,width,height);
     ctx.fillStyle="#661b35"; ctx.fillRect(0,0,width,108);
     ctx.fillStyle="#f4e5d6"; ctx.font="bold 34px Georgia"; ctx.fillText("BOUNCE BTTS LEAGUE",32,48);
-    ctx.font="18px Arial"; ctx.fillText(`Season ${seasonLabel} · ${formRange}-week form · through GW ${gameweek?.number??"—"}`,32,82);
+    ctx.font="18px Arial"; ctx.fillText(`Season ${seasonLabel} · ${formRange}-week form · through GW ${formGameweeks[formGameweeks.length-1]?.number??"—"}`,32,82);
     const nameW=250, totalW=90, availableW=width-64-nameW-totalW, cellW=availableW/Math.max(formGameweeks.length,1), y0=130;
     ctx.font="bold 15px Arial"; ctx.fillStyle="#d8c1ad"; ctx.fillText("PLAYER",32,y0+30);
     formGameweeks.forEach((g,i)=>ctx.fillText(`GW ${g.number}`,32+nameW+totalW+i*cellW,y0+30)); ctx.fillText("TOTAL",32+nameW,y0+30);
