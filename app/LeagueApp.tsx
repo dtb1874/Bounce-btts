@@ -500,7 +500,7 @@ function Dashboard({
     return styles.formEmpty;
   }
   async function shareForm(){
-    const scale=2, width=1120, rowH=62, headerH=150, height=headerH+rowH*(standings.length+1)+34;
+    const scale=2, width=Math.max(1120,404+54*formGameweeks.length), rowH=62, headerH=150, height=headerH+rowH*(standings.length+1)+34;
     const canvas=document.createElement("canvas"); canvas.width=width*scale; canvas.height=height*scale;
     const ctx=canvas.getContext("2d"); if(!ctx)return;
     ctx.scale(scale,scale); ctx.fillStyle="#130f13"; ctx.fillRect(0,0,width,height);
@@ -509,8 +509,8 @@ function Dashboard({
     ctx.font="18px Arial"; ctx.fillText(`Season ${seasonLabel} · ${formRange}-week form · through GW ${gameweek?.number??"—"}`,32,82);
     const nameW=250, totalW=90, availableW=width-64-nameW-totalW, cellW=availableW/Math.max(formGameweeks.length,1), y0=130;
     ctx.font="bold 15px Arial"; ctx.fillStyle="#d8c1ad"; ctx.fillText("PLAYER",32,y0+30);
-    formGameweeks.forEach((g,i)=>ctx.fillText(`GW ${g.number}`,32+nameW+i*cellW,y0+30)); ctx.fillText("TOTAL",width-32-totalW,y0+30);
-    rankedFormRows.forEach(({player,values,total},r)=>{const y=y0+rowH*(r+1); if(r%2===0){ctx.fillStyle="#1a171c";ctx.fillRect(24,y-8,width-48,rowH)} ctx.fillStyle="#f0e4da";ctx.font="bold 16px Arial";ctx.fillText(player.name,32,y+28);values.forEach((pt,i)=>{ctx.fillStyle=pt===3?"#75d7a1":pt===1?"#e9c56e":pt===-1?"#ee8993":"#8e878a";ctx.font="bold 16px Arial";ctx.fillText(pt==null?"—":pt>0?`+${pt}`:`${pt}`,32+nameW+i*cellW,y+28)});ctx.fillStyle="#f0e4da";ctx.fillText(total>0?`+${total}`:`${total}`,width-32-totalW,y+28)});
+    formGameweeks.forEach((g,i)=>ctx.fillText(`GW ${g.number}`,32+nameW+totalW+i*cellW,y0+30)); ctx.fillText("TOTAL",32+nameW,y0+30);
+    rankedFormRows.forEach(({player,values,total},r)=>{const y=y0+rowH*(r+1); if(r%2===0){ctx.fillStyle="#1a171c";ctx.fillRect(24,y-8,width-48,rowH)} ctx.fillStyle="#f0e4da";ctx.font="bold 16px Arial";ctx.fillText(player.name,32,y+28);values.forEach((pt,i)=>{ctx.fillStyle=pt===3?"#75d7a1":pt===1?"#e9c56e":pt===-1?"#ee8993":"#8e878a";ctx.font="bold 16px Arial";ctx.fillText(pt==null?"—":pt>0?`+${pt}`:`${pt}`,32+nameW+totalW+i*cellW,y+28)});ctx.fillStyle="#f0e4da";ctx.fillText(total>0?`+${total}`:`${total}`,32+nameW,y+28)});
     const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,"image/jpeg",0.94)); if(!blob)return;
     const file=new File([blob],`bounce-form-${formRange}w.jpg`,{type:"image/jpeg"});
     try{if(navigator.share&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:`Bounce ${formRange}-week form`});return}}catch{}
@@ -651,18 +651,18 @@ function Dashboard({
         <div className="shareHeaderActions"><select aria-label="Form range" value={formRange} onChange={e=>setFormRange(Number(e.target.value) as 6|12|18)}><option value={6}>6 weeks</option><option value={12}>12 weeks</option><option value={18}>18 weeks</option></select><button className="shareCompactWhatsApp" onClick={shareForm}>Share to WhatsApp</button></div>
       </div>
       <div className={styles.formLegend}><span className={styles.formWin}>+3</span><small>BTTS</small><span className={styles.formScoreNil}>+1</span><small>Score–nil</small><span className={styles.formLoss}>-1</span><small>0–0 / missed</small></div>
-      <div className={styles.formTableWrap}>
-        <div className={styles.formTable} style={{gridTemplateColumns:`minmax(150px,1.5fr) repeat(${Math.max(formGameweeks.length,1)},minmax(54px,1fr)) 72px`}}>
+      <div className={styles.formTableWrap} style={{minWidth:0,maxWidth:"100%",overflowX:"auto"}}>
+        <div className={styles.formTable} style={{minWidth:Math.max(580,224+54*Math.max(formGameweeks.length,1)),gridTemplateColumns:`150px 72px repeat(${Math.max(formGameweeks.length,1)},minmax(54px,1fr))`}}>
           <div className={`${styles.formCell} ${styles.formHeader}`}>PLAYER</div>
+          <div className={`${styles.formCell} ${styles.formHeader}`}>TOTAL</div>
           {formGameweeks.map(g=><div className={`${styles.formCell} ${styles.formHeader}`} key={g.id}>GW {g.number}</div>)}
           {!formGameweeks.length&&<div className={`${styles.formCell} ${styles.formHeader}`}>FORM</div>}
-          <div className={`${styles.formCell} ${styles.formHeader}`}>TOTAL</div>
           {rankedFormRows.map(({player,values,total})=>{
-            return <div className={styles.formRow} style={{gridColumn:"1/-1",display:"grid",gridTemplateColumns:`minmax(150px,1.5fr) repeat(${Math.max(formGameweeks.length,1)},minmax(54px,1fr)) 72px`}} key={player.id}>
+            return <div className={styles.formRow} style={{gridColumn:"1/-1",display:"grid",gridTemplateColumns:`150px 72px repeat(${Math.max(formGameweeks.length,1)},minmax(54px,1fr))`}} key={player.id}>
               <div className={`${styles.formCell} ${styles.formName}`}>{player.name}</div>
+              <div className={`${styles.formCell} ${styles.formTotal}`}>{total>0?`+${total}`:total}</div>
               {values.map((p,i)=><div className={styles.formCell} key={`${player.id}-${formGameweeks[i].id}`}><span className={`${styles.formPill} ${formClass(p)}`}>{p==null?"—":p>0?`+${p}`:p}</span></div>)}
               {!values.length&&<div className={styles.formCell}><span className={`${styles.formPill} ${styles.formEmpty}`}>—</span></div>}
-              <div className={`${styles.formCell} ${styles.formTotal}`}>{total>0?`+${total}`:total}</div>
             </div>
           })}
         </div>
