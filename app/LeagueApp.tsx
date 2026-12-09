@@ -488,6 +488,11 @@ function Dashboard({
     const adj=allAdjustments.find(a=>a.member_id===playerId&&a.gameweek_id===gwId);
     return adj?.points??null;
   }
+  const rankedFormRows=standings.map(player=>{
+    const values=formGameweeks.map(g=>pointsFor(player.id,g.id));
+    const total=values.reduce<number>((sum,p)=>sum+(p??0),0);
+    return {player,values,total};
+  }).sort((a,b)=>b.total-a.total||a.player.name.localeCompare(b.player.name));
   function formClass(points:number|null){
     if(points===3)return styles.formWin;
     if(points===1)return styles.formScoreNil;
@@ -505,7 +510,7 @@ function Dashboard({
     const nameW=250, totalW=90, availableW=width-64-nameW-totalW, cellW=availableW/Math.max(formGameweeks.length,1), y0=130;
     ctx.font="bold 15px Arial"; ctx.fillStyle="#d8c1ad"; ctx.fillText("PLAYER",32,y0+30);
     formGameweeks.forEach((g,i)=>ctx.fillText(`GW ${g.number}`,32+nameW+i*cellW,y0+30)); ctx.fillText("TOTAL",width-32-totalW,y0+30);
-    standings.forEach((player,r)=>{const y=y0+rowH*(r+1); if(r%2===0){ctx.fillStyle="#1a171c";ctx.fillRect(24,y-8,width-48,rowH)} ctx.fillStyle="#f0e4da";ctx.font="bold 16px Arial";ctx.fillText(player.name,32,y+28);const values=formGameweeks.map(g=>pointsFor(player.id,g.id));values.forEach((pt,i)=>{ctx.fillStyle=pt===3?"#75d7a1":pt===1?"#e9c56e":pt===-1?"#ee8993":"#8e878a";ctx.font="bold 16px Arial";ctx.fillText(pt==null?"—":pt>0?`+${pt}`:`${pt}`,32+nameW+i*cellW,y+28)});const total=values.reduce<number>((sum,pt)=>sum+(pt??0),0);ctx.fillStyle="#f0e4da";ctx.fillText(total>0?`+${total}`:`${total}`,width-32-totalW,y+28)});
+    rankedFormRows.forEach(({player,values,total},r)=>{const y=y0+rowH*(r+1); if(r%2===0){ctx.fillStyle="#1a171c";ctx.fillRect(24,y-8,width-48,rowH)} ctx.fillStyle="#f0e4da";ctx.font="bold 16px Arial";ctx.fillText(player.name,32,y+28);values.forEach((pt,i)=>{ctx.fillStyle=pt===3?"#75d7a1":pt===1?"#e9c56e":pt===-1?"#ee8993":"#8e878a";ctx.font="bold 16px Arial";ctx.fillText(pt==null?"—":pt>0?`+${pt}`:`${pt}`,32+nameW+i*cellW,y+28)});ctx.fillStyle="#f0e4da";ctx.fillText(total>0?`+${total}`:`${total}`,width-32-totalW,y+28)});
     const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,"image/jpeg",0.94)); if(!blob)return;
     const file=new File([blob],`bounce-form-${formRange}w.jpg`,{type:"image/jpeg"});
     try{if(navigator.share&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:`Bounce ${formRange}-week form`});return}}catch{}
@@ -652,9 +657,7 @@ function Dashboard({
           {formGameweeks.map(g=><div className={`${styles.formCell} ${styles.formHeader}`} key={g.id}>GW {g.number}</div>)}
           {!formGameweeks.length&&<div className={`${styles.formCell} ${styles.formHeader}`}>FORM</div>}
           <div className={`${styles.formCell} ${styles.formHeader}`}>TOTAL</div>
-          {standings.map(player=>{
-            const values=formGameweeks.map(g=>pointsFor(player.id,g.id));
-            const total=values.reduce<number>((sum,p)=>sum+(p??0),0);
+          {rankedFormRows.map(({player,values,total})=>{
             return <div className={styles.formRow} style={{gridColumn:"1/-1",display:"grid",gridTemplateColumns:`minmax(150px,1.5fr) repeat(${Math.max(formGameweeks.length,1)},minmax(54px,1fr)) 72px`}} key={player.id}>
               <div className={`${styles.formCell} ${styles.formName}`}>{player.name}</div>
               {values.map((p,i)=><div className={styles.formCell} key={`${player.id}-${formGameweeks[i].id}`}><span className={`${styles.formPill} ${formClass(p)}`}>{p==null?"—":p>0?`+${p}`:p}</span></div>)}
